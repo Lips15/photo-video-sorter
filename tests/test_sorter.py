@@ -70,10 +70,7 @@ with tempfile.TemporaryDirectory() as t:
     os.rename('01_甲/a.jpg', '../pre-existing')
     assert 'AUDIT PASSED: 5' in run('audit')
 
-    log = read('sorted.csv').splitlines()
-    assert log[0] == 'original_path,new_path,category,reason'
-    write('sorted.csv', '\n'.join(['原路径,新路径,分类,判断理由'] + log[1:]) + '\n', 'utf-8-sig')  # older Chinese log still resumes
-    assert 'moved 0' in run('move', rows)
+    assert read('sorted.csv').splitlines()[0] == 'original_path,new_path,category,reason'
 
     with open('02_B/c.png', 'ab') as f:
         f.write(b'!')

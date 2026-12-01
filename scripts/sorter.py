@@ -25,7 +25,6 @@ def load_index():
 
 
 def load_log():
-    # Read by position so logs with translated headers still resume.
     if not os.path.exists(LOG):
         return []
     with open(LOG, encoding='utf-8-sig', newline='') as f:

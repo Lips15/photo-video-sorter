@@ -7,7 +7,7 @@ description: Sort a folder of photos and videos into content-based folders by lo
 
 Work through the five steps in order on the folder the user names (default: the current folder). Reply in the user's language.
 
-`SCRIPT` below means `scripts/sorter.py` next to this file. Run it from inside the photo folder: `python "SCRIPT" <command>`.
+`SCRIPT` below means `scripts/sorter.py` next to this file. Run it from inside the photo folder: `python "SCRIPT" <command>` (`python3` on macOS/Linux).
 
 Needs Python 3.11+, Pillow 10.1+, `ffmpeg`/`ffprobe` on PATH for videos, `pillow-heif` for HEIC/HEIF. If something is missing, say so and ask before installing it.
 
@@ -46,11 +46,11 @@ From here on judge content from thumbnails only. Never open the original photos 
 
 ## Step 3: Category plan
 
-Look at the sample sheets. Propose **12-18 folders** based on what is actually there, with photos and videos kept separate. Use numbered names such as `01_Selfies_Outdoors`. Name folders in the user's language unless they ask otherwise.
+Look at the sample sheets. Propose folders based on what is actually there, with photos and videos kept separate. Let the content decide how many, usually 5-18, unless the user gives a number. Use numbered names such as `01_Food`. Name folders in the user's language unless they ask otherwise.
 
 Ideas, not a template: selfies, people and groups, screenshots, food, travel and scenery, pets, daily life, receipts and documents, work; for video: talking to camera, daily life, travel clips, screen recordings.
 
-Show each folder with what goes in it and an estimated count. If the folder is too small or uniform for 12 useful categories, say so and propose fewer. **Stop and wait for confirmation.**
+Show each folder with what goes in it and an estimated count. **Stop and wait for confirmation.**
 
 ## Step 4: Sort
 
@@ -79,13 +79,3 @@ Run `move <that file>`. Report progress to the user after every 50 files. If the
 1. Run `audit`. It must pass before anything is cleaned up. It re-hashes every file and checks names, log and folder contents.
 2. Run `clean`. It removes only the thumbnails it generated and stops if `_thumbs/` holds anything else.
 3. Report: the count per category, the count in each `_Review` folder, and the list of files to check by hand with reasons. State what was not verified, such as video content between the three frames, and audio.
-
-## Optional: screen recording
-
-Only if the user asks. It captures the whole screen, so tell them to close anything private. Save it outside the photo folder. On Windows:
-
-```
-ffmpeg -f gdigrab -framerate 10 -i desktop -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2" -flush_packets 1 -cluster_time_limit 1000 out.mkv
-```
-
-Stop it at the end of each stage, then check that the file is not empty and decodes (`ffmpeg -v error -i out.mkv -f null -`).
