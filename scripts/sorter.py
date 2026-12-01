@@ -120,6 +120,7 @@ def thumbs():
         digest = sha(f)
         try:
             im, w, h, exif, dur = (video_strip if f.lower().endswith(VIDEO) else photo_thumb)(f)
+            im.info.clear()  # Pillow would copy the JPEG comment into the thumbnail
             im.save(f'_thumbs/{n:03d}.jpg', quality=85)
             edges = im.convert('L').filter(ImageFilter.Kernel((3, 3), (0, 1, 0, 1, -4, 1, 0, 1, 0), 1, 128))
             rows.append([n, f, w, h, exif, dur, round(ImageStat.Stat(edges).var[0]), dhash(im), digest, ''])

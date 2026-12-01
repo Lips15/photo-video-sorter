@@ -36,6 +36,10 @@ Then:
 
 If it is interrupted, run the same command again in the same folder to continue.
 
+## Privacy
+
+The script runs on your computer and makes no network calls. Claude sees the thumbnails and file names in order to sort them. `sorted.csv` stays in your folder and lists file names and what is in them, so don't share it by accident.
+
 ## Test
 
 ```

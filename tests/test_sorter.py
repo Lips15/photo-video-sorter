@@ -35,7 +35,7 @@ def size(p):
 with tempfile.TemporaryDirectory() as t:
     os.mkdir(os.path.join(t, 'photos 照片'))
     os.chdir(os.path.join(t, 'photos 照片'))
-    Image.effect_noise((900, 600), 80).convert('RGB').save('a.jpg')
+    Image.effect_noise((900, 600), 80).convert('RGB').save('a.jpg', comment=b'PRIVATE')
     with open('a.jpg', 'rb') as s, open('b.jpg', 'wb') as d:
         d.write(s.read())
     Image.linear_gradient('L').save('c.png')
@@ -49,6 +49,8 @@ with tempfile.TemporaryDirectory() as t:
     out = run('thumbs')
     assert '1 2 exact' in out and '4 d.jpg' in out
     assert max(size('_thumbs/001.jpg')) == 512 and size('_thumbs/005.jpg') == (960, 240)
+    with open('_thumbs/001.jpg', 'rb') as f:
+        assert b'PRIVATE' not in f.read()
     run('thumbs', ok=False)
 
     for bad in [(1, '../x', 'r'), (1, '/x', 'r'), (1, 'C:/x', 'r'), (1, '_thumbs', 'r'), (99, 'x', 'r'), (4, '01_X', 'r'), (1, 'x')]:

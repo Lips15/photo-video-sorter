@@ -54,7 +54,7 @@ Show each folder with what goes in it and an estimated count. **Stop and wait fo
 
 ## Step 4: Sort
 
-Look at every thumbnail one by one. Never decide from file name, date or extension alone.
+Open every `NNN.jpg` thumbnail itself, one by one, before deciding on it, several reads per message if possible. The sample sheets are for step 3 only: having seen a file there does not count, even in a small folder. Never decide from file name, date or extension alone.
 
 | Case | Goes to |
 |---|---|
@@ -64,7 +64,7 @@ Look at every thumbnail one by one. Never decide from file name, date or extensi
 | Exact duplicate, or near-identical burst shot | keep the best one in its category, the rest in `_Review/Duplicates` |
 | Corrupt or cannot be opened | `_Review/Unsure`, with the error as the reason |
 
-The review subfolders may use the user's language; `_Review` itself must stay. The printed near duplicates are only candidates: confirm each pair by eye. A low sharpness number is only a hint.
+The review subfolders may use the user's language; `_Review` itself must stay. Only pairs printed as `exact` are identical files. Pairs printed with a number, even 0, only look alike: confirm each by eye, and call them near-identical, never identical, in the log and report. A low sharpness number is only a hint.
 
 For each batch of up to 50 files, write a UTF-8 file in a temp directory outside the photo folder, one line per file, tab-separated, no header:
 
