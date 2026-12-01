@@ -26,7 +26,7 @@ There are two approval gates. Do not pass either one without the user's reply in
 
 ## Resume
 
-At every start, check for `sorted.csv` in the folder. If it exists, read it, process only the files that are not finished, and continue from there. Reuse the existing `_thumbs/` and the categories already confirmed; ask again only if the plan changes. `SCRIPT move` skips finished files by itself.
+At every start, check for `sorted.csv` in the folder. If it exists, read it, process only the files that are not finished, and continue from there. Reuse the existing `_thumbs/` and the categories already confirmed; ask again only if the plan changes. If `_thumbs/` is gone, run `thumbs` again for what is left. Files added after `thumbs` ran wait for the next round, after `clean`. `SCRIPT move` skips finished files by itself.
 
 ## Step 1: Inventory
 
@@ -76,6 +76,6 @@ Run `move <that file>`. Report progress to the user after every 50 files. If the
 
 ## Step 5: Wrap up
 
-1. Run `audit`. It must pass before anything is cleaned up. It re-hashes every file and checks names, log and folder contents.
+1. Run `audit`. It must pass before anything is cleaned up. It re-hashes every file and checks names, log and folder contents. Pass any `NOTE` lines on to the user.
 2. Run `clean`. It removes only the thumbnails it generated and stops if `_thumbs/` holds anything else.
 3. Report: the count per category, the count in each `_Review` folder, and the list of files to check by hand with reasons. State what was not verified, such as video content between the three frames, and audio.

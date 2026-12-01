@@ -5,7 +5,7 @@ from collections import Counter
 PHOTO = ('.jpg', '.jpeg', '.png', '.heic', '.heif', '.webp', '.gif', '.bmp', '.tif', '.tiff')
 VIDEO = ('.mov', '.mp4', '.m4v', '.avi', '.mkv', '.webm', '.3gp')
 INDEX, LOG = '_thumbs/index.csv', 'sorted.csv'
-GENERATED = re.compile(r'(\d+|sample\d+|_f[012])\.jpg|index\.csv')
+GENERATED = re.compile(r'(\d+|sample\d+)\.jpg|_f[012]\.png|index\.csv')
 
 
 def sha(p):
@@ -28,7 +28,10 @@ def load_log():
     if not os.path.exists(LOG):
         return []
     with open(LOG, encoding='utf-8-sig', newline='') as f:
-        return [r for r in list(csv.reader(f))[1:] if r]
+        rows = [r for r in list(csv.reader(f))[1:] if r]
+    if any(len(r) != 4 for r in rows):
+        sys.exit(f'{LOG} has a damaged row (interrupted write?): fix it before continuing.')
+    return rows
 
 
 def inventory():
@@ -54,12 +57,12 @@ def dhash(im):
 def video_strip(f):
     from PIL import Image
     src = os.path.join('.', f)
-    dur = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src]).split()[0])
+    dur = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src], stderr=subprocess.DEVNULL).split()[0])
     frames = []
     for k, ts in enumerate((0, dur / 2, max(dur - .3, 0))):
-        p = f'_thumbs/_f{k}.jpg'
+        p = f'_thumbs/_f{k}.png'
         for t in (ts, max(ts - 1, 0), 0):  # the last frame can start earlier than dur-0.3
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(t), '-i', src, '-frames:v', '1', p], stdin=subprocess.DEVNULL)
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', str(t), '-i', src, '-frames:v', '1', '-pix_fmt', 'rgb24', p], stdin=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             if os.path.exists(p):
                 break
         try:
@@ -193,7 +196,7 @@ def move(path):
     decisions = read_decisions(path, idx)
     log = load_log()
     done, taken = {r[0] for r in log}, {r[1] for r in log}
-    new = not os.path.exists(LOG)
+    new = not os.path.exists(LOG) or not os.path.getsize(LOG)
     moved = 0
     with open(LOG, 'a', newline='', encoding='utf-8-sig' if new else 'utf-8') as o:
         w = csv.writer(o)
@@ -234,10 +237,11 @@ def move(path):
 
 def audit():
     idx, log = load_index(), load_log()
-    bad, by_name = [], {}
+    bad, notes, by_name = [], [], {}
+    current = {r['file'] for r in idx.values()}
     for r in log:
         if not os.path.isfile(r[1]):
-            bad.append(f'logged but missing: {r[1]}')
+            (bad if r[0] in current else notes).append(f'logged but missing: {r[1]}')
         elif os.path.basename(r[1]) != r[0]:
             bad.append(f'renamed: {r[1]}')
         else:
@@ -250,13 +254,16 @@ def audit():
         bad.append('a new path is logged twice')
     for cat in {r[2] for r in log}:
         for d, _, fs in os.walk(cat):
-            bad += [f'not in log: {p}' for p in (os.path.join(d, f).replace(os.sep, '/') for f in fs) if p not in logged]
+            notes += [f'not in log (was already there?): {p}' for p in (os.path.join(d, f).replace(os.sep, '/') for f in fs) if p not in logged]
+    notes += [f'added after thumbs, not sorted: {f}' for f in media() if f not in current]
     for c, k in sorted(Counter(r[2] for r in log).items()):
         print(k, c)
     for r in log:
         if r[2].startswith('_Review'):
             print('CHECK', r[1], '|', r[3])
-    print('\n'.join(bad) if bad else f'AUDIT PASSED: {len(log)} files, names and hashes unchanged')
+    for s in notes:
+        print('NOTE', s)
+    print('AUDIT FAILED\n' + '\n'.join(bad) if bad else f'AUDIT PASSED: {len(log)} files, names and hashes unchanged')
     sys.exit(bool(bad))
 
 

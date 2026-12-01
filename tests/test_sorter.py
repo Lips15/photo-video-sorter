@@ -56,6 +56,7 @@ with tempfile.TemporaryDirectory() as t:
     run('move', decide((1, 'A', 'r'), (1, 'B', 'r')), ok=False)
     assert os.path.exists('a.jpg') and not os.path.exists('sorted.csv')
 
+    write('sorted.csv', '')                      # crash before the header was written
     os.mkdir('01_甲')
     write('01_甲/a.jpg', 'already here')
     run('move', decide((1, '01_甲', 'same name'), (2, '_Review/Duplicates', 'dup of 1')))
@@ -66,9 +67,14 @@ with tempfile.TemporaryDirectory() as t:
     rows = decide((1, '01_甲', 'x'), (2, '_Review/Duplicates', 'x'), (3, '02_B', 'x'), (4, '_Review/Unsure', 'corrupt'), (5, '03_Video', 'x'))
     assert 'moved 3; logged in total 5; still in folder 0' in run('move', rows)
     assert 'moved 0' in run('move', rows)
-    assert 'not in log: 01_甲/a.jpg' in run('audit', ok=False)
-    os.rename('01_甲/a.jpg', '../pre-existing')
-    assert 'AUDIT PASSED: 5' in run('audit')
+    write('late.jpg', 'x')
+    out = run('audit')                           # the user's own files are notes, not failures
+    assert 'AUDIT PASSED: 5' in out and 'there?): 01_甲/a.jpg' in out and 'not sorted: late.jpg' in out
+    os.remove('late.jpg')
+    good = read('sorted.csv')
+    write('sorted.csv', good + 'torn,ro')
+    assert 'damaged row' in run('move', rows, ok=False)
+    write('sorted.csv', good, 'utf-8-sig')
 
     assert read('sorted.csv').splitlines()[0] == 'original_path,new_path,category,reason'
 
@@ -79,6 +85,15 @@ with tempfile.TemporaryDirectory() as t:
     run('clean', ok=False)
     assert os.path.exists('_thumbs/001.jpg')
     os.remove('_thumbs/mine.txt')
+    run('clean')
+    os.remove('02_B/c.png')                      # moved away by the user after an earlier round
+    Image.new('RGB', (1, 1)).save('a.jpg')       # new file reusing an already logged name
+    subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=d=0.1:s=64x64:r=10', '-pix_fmt', 'yuv420p', './-short.mp4'], check=True)
+    assert '2 thumbnails, 0 errors' in run('thumbs')
+    run('move', decide((1, '03_Video', 'x'), (2, '01_甲', 'x')))
+    assert os.path.exists('01_甲/_same_name_3/a.jpg')
+    out = run('audit')
+    assert 'AUDIT PASSED: 7' in out and 'NOTE logged but missing: 02_B/c.png' in out
     run('clean')
     assert not os.path.exists('_thumbs') and read('notes.txt') == 'keep me'
     os.chdir('/')
